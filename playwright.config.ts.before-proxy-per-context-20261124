@@ -1,0 +1,29 @@
+import { defineConfig } from "@playwright/test"
+
+export default defineConfig({
+  testDir: "./tests/e2e",
+  fullyParallel: false,
+  // One worker avoids hundreds of concurrent localhost sockets on this Windows
+  // host, which otherwise exhausts ephemeral ports with ERR_ADDRESS_IN_USE.
+  workers: 1,
+  retries: 1,
+  reporter: "list",
+  use: {
+    // Fresh port plus one worker prevents localhost TIME_WAIT buildup. The old
+    // 127.0.0.2 address was outside NO_PROXY and caused proxy socket exhaustion.
+    baseURL: "http://127.0.0.1:6211",
+    browserName: "chromium",
+    serviceWorkers: "block",
+    // Belt and braces: never use a system proxy for these local-only tests.
+    launchOptions: { args: ["--no-proxy-server"] },
+    trace: "retain-on-failure",
+  },
+  webServer: {
+    // Serve the production bundle built by `npm run verify`: far fewer HTTP requests
+    // than the Vite dev module graph.
+    command: "npm run preview -- --host 127.0.0.1 --port 6211 --strictPort",
+    url: "http://127.0.0.1:6211",
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
+})

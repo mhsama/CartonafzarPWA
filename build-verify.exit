@@ -1,0 +1,4 @@
+
+> horse-erp-pwa@0.0.0 build
+> vue-tsc -b && vite build ; echo EXIT_CODE=$?
+

@@ -1,0 +1,23 @@
+import { defineConfig } from "@playwright/test"
+
+export default defineConfig({
+  testDir: "./tests/e2e",
+  fullyParallel: false,
+  reporter: "list",
+  use: {
+    // Use a second loopback address: Windows TIME_WAIT sockets from repeated E2E
+  // runs against 127.0.0.1 can exhaust ephemeral ports and cause ERR_ADDRESS_IN_USE.
+  baseURL: "http://127.0.0.2:6199",
+    browserName: "chromium",
+    serviceWorkers: "block",
+    trace: "retain-on-failure",
+  },
+  webServer: {
+    // Serve the production bundle built by `npm run verify`: far fewer HTTP requests
+    // than the Vite dev module graph, avoiding Windows ephemeral-port exhaustion.
+    command: "npm run preview -- --host 127.0.0.2 --port 6199 --strictPort",
+    url: "http://127.0.0.2:6199",
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
+})

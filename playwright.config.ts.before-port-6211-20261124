@@ -1,0 +1,29 @@
+import { defineConfig } from "@playwright/test"
+
+export default defineConfig({
+  testDir: "./tests/e2e",
+  fullyParallel: false,
+  // This Windows host can still hit ERR_ADDRESS_IN_USE from an external local
+  // proxy's TIME_WAIT sockets. One retry absorbs that transport-only flake.
+  retries: 1,
+  reporter: "list",
+  use: {
+    // 127.0.0.1 is in NO_PROXY. The previous 127.0.0.2 address was NOT, so
+    // Chromium sent every asset request through the local proxy and exhausted
+    // the Windows ephemeral port range (~15k TIME_WAIT sockets).
+    baseURL: "http://127.0.0.1:6199",
+    browserName: "chromium",
+    serviceWorkers: "block",
+    // Belt and braces: never use a system proxy for these local-only tests.
+    launchOptions: { args: ["--no-proxy-server"] },
+    trace: "retain-on-failure",
+  },
+  webServer: {
+    // Serve the production bundle built by `npm run verify`: far fewer HTTP requests
+    // than the Vite dev module graph.
+    command: "npm run preview -- --host 127.0.0.1 --port 6199 --strictPort",
+    url: "http://127.0.0.1:6199",
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
+})
